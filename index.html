@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sand Crush Tetris</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Arial', sans-serif;
+            user-select: none;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            max-width: 400px;
+            width: 90vw;
+        }
+
+        .game-header {
+            text-align: center;
+            color: white;
+            margin-bottom: 15px;
+        }
+
+        .game-header h1 {
+            margin: 0;
+            font-size: 24px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            background: linear-gradient(45deg, #ff6b6b, #ffd93d, #6bcf7f, #4ecdc4, #45b7d1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .game-board {
+            width: 300px;
+            height: 600px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            margin: 0 auto;
+        }
+
+        .sand-block {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.3), transparent 50%);
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .control-btn {
+            padding: 15px;
+            background: linear-gradient(145deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+            border: none;
+            border-radius: 15px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .rotate-btn {
+            grid-column: 2;
+            background: linear-gradient(145deg, #ff6b6b, #ff5252);
+        }
+
+        .left-btn {
+            background: linear-gradient(145deg, #4ecdc4, #26a69a);
+        }
+
+        .right-btn {
+            background: linear-gradient(145deg, #45b7d1, #2196f3);
+        }
+
+        .drop-btn {
+            grid-column: 1 / -1;
+            background: linear-gradient(145deg, #ffd93d, #ffb300);
+            margin-top: 10px;
+        }
+
+        .game-over {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            display: none;
+            z-index: 1000;
+        }
+
+        .restart-btn {
+            padding: 10px 20px;
+            background: linear-gradient(145deg, #6bcf7f, #4caf50);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        @keyframes sandFall {
+            0% { transform: translateY(-10px) scale(1.2); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        .falling {
+            animation: sandFall 0.5s ease-out;
+        }
+
+        @keyframes explode {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.7; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        .exploding {
+            animation: explode 0.3s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1>🏖️ SAND CRUSH TETRIS 🏖️</h1>
+            <div class="score-board">
+                <span>Skor: <span id="score">0</span></span>
+                <span>Seviye: <span id="level">1</span></span>
+            </div>
+        </div>
+        
+        <div class="game-board" id="gameBoard"></div>
+        
+        <div class="controls">
+            <button class="control-btn left-btn" id="leftBtn">⬅️</button>
+            <button class="control-btn rotate-btn" id="rotateBtn">🔄</button>
+            <button class="control-btn right-btn" id="rightBtn">➡️</button>
+            <button class="control-btn drop-btn" id="dropBtn">⬇️ HIZLI DÜŞÜR</button>
+        </div>
+    </div>
+
+    <div class="game-over" id="gameOver">
+        <h2>🎮 OYUN BİTTİ! 🎮</h2>
+        <p>Skorunuz: <span id="finalScore">0</span></p>
+        <button class="restart-btn" id="restartBtn">🔄 Yeniden Başla</button>
+    </div>
+
+    <script>
+        class SandCrushTetris {
+            constructor() {
+                this.boardWidth = 10;
+                this.boardHeight = 20;
+                this.blockSize = 30;
+                this.board = Array(this.boardHeight).fill().map(() => Array(this.boardWidth).fill(0));
+                this.score = 0;
+                this.level = 1;
+                this.currentPiece = null;
+                this.gameRunning = false;
+                this.dropSpeed = 1000;
+                this.colors = [
+                    '#ff6b6b', '#ffd93d', '#6bcf7f', '#4ecdc4', 
+                    '#45b7d1', '#a78bfa', '#f472b6', '#fb7185'
+                ];
+                
+                this.pieces = [
+                    [[1,1,1,1]], // I
+                    [[1,1],[1,1]], // O
+                    [[0,1,0],[1,1,1]], // T
+                    [[1,0,0],[1,1,1]], // L
+                    [[0,0,1],[1,1,1]], // J
+                    [[0,1,1],[1,1,0]], // S
+                    [[1,1,0],[0,1,1]]  // Z
+                ];
+                
+                this.initGame();
+            }
+            
+            initGame() {
+                this.gameBoard = document.getElementById('gameBoard');
+                this.setupControls();
+                this.spawnNewPiece();
+                this.startGameLoop();
+                this.gameRunning = true;
+            }
+            
+            setupControls() {
+                document.getElementById('leftBtn').addEventListener('click', () => this.movePiece(-1, 0));
+                document.getElementById('rightBtn').addEventListener('click', () => this.movePiece(1, 0));
+                document.getElementById('rotateBtn').addEventListener('click', () => this.rotatePiece());
+                document.getElementById('dropBtn').addEventListener('click', () => this.hardDrop());
+                document.getElementById('restartBtn').addEventListener('click', () => this.restart());
+                
+                // Touch events for better mobile experience
+                let startX, startY;
+                this.gameBoard.addEventListener('touchstart', (e) => {
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
+                });
+                
+                this.gameBoard.addEventListener('touchend', (e) => {
+                    if (!startX || !startY) return;
+                    
+                    const endX = e.changedTouches[0].clientX;
+                    const endY = e.changedTouches[0].clientY;
+                    
+                    const diffX = startX - endX;
+                    const diffY = startY - endY;
+                    
+                    if (Math.abs(diffX) > Math.abs(diffY)) {
+                        if (diffX > 0) this.movePiece(-1, 0); // Left
+                        else this.movePiece(1, 0); // Right
+                    } else {
+                        if (diffY < -50) this.hardDrop(); // Down swipe
+                        else if (Math.abs(diffX) < 30 && Math.abs(diffY) < 30) this.rotatePiece(); // Tap
+                    }
+                });
+            }
+            
+            spawnNewPiece() {
+                const pieceType = Math.floor(Math.random() * this.pieces.length);
+                this.currentPiece = {
+                    shape: this.pieces[pieceType],
+                    x: Math.floor(this.boardWidth / 2) - 1,
+                    y: 0,
+                    color: this.colors[pieceType]
+                };
+                
+                if (this.isColliding(this.currentPiece)) {
+                    this.gameOver();
+                }
+            }
+            
+            movePiece(dx, dy) {
+                if (!this.gameRunning) return;
+                
+                const newPiece = {
+                    ...this.currentPiece,
+                    x: this.currentPiece.x + dx,
+                    y: this.currentPiece.y + dy
+                };
+                
+                if (!this.isColliding(newPiece)) {
+                    this.currentPiece = newPiece;
+                    this.render();
+                } else if (dy > 0) {
+                    this.lockPiece();
+                }
+            }
+            
+            rotatePiece() {
+                if (!this.gameRunning) return;
+                
+                const rotated = this.rotateMatrix(this.currentPiece.shape);
+                const newPiece = { ...this.currentPiece, shape: rotated };
+                
+                if (!this.isColliding(newPiece)) {
+                    this.currentPiece = newPiece;
+                    this.render();
+                }
+            }
+            
+            rotateMatrix(matrix) {
+                const rows = matrix.length;
+                const cols = matrix[0].length;
+                const rotated = Array(cols).fill().map(() => Array(rows));
+                
+                for (let i = 0; i < rows; i++) {
+                    for (let j = 0; j < cols; j++) {
+                        rotated[j][rows - 1 - i] = matrix[i][j];
+                    }
+                }
+                return rotated;
+            }
+            
+            isColliding(piece) {
+                for (let y = 0; y < piece.shape.length; y++) {
+                    for (let x = 0; x < piece.shape[y].length; x++) {
+                        if (piece.shape[y][x]) {
+                            const boardX = piece.x + x;
+                            const boardY = piece.y + y;
+                            
+                            if (boardX < 0 || boardX >= this.boardWidth || 
+                                boardY >= this.boardHeight || 
+                                (boardY >= 0 && this.board[boardY][boardX])) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                return false;
+            }
+            
+            lockPiece() {
+                for (let y = 0; y < this.currentPiece.shape.length; y++) {
+                    for (let x = 0; x < this.currentPiece.shape[y].length; x++) {
+                        if (this.currentPiece.shape[y][x]) {
+                            const boardX = this.currentPiece.x + x;
+                            const boardY = this.currentPiece.y + y;
+                            if (boardY >= 0) {
+                                this.board[boardY][boardX] = this.currentPiece.color;
+                            }
+                        }
+                    }
+                }
+                
+                this.clearLines();
+                this.spawnNewPiece();
+            }
+            
+            clearLines() {
+                let linesCleared = 0;
+                
+                for (let y = this.boardHeight - 1; y >= 0; y--) {
+                    if (this.board[y].every(cell => cell !== 0)) {
+                        // Animate line clear
+                        this.animateLineClear(y);
+                        this.board.splice(y, 1);
+                        this.board.unshift(Array(this.boardWidth).fill(0));
+                        linesCleared++;
+                        y++; // Check same line again
+                    }
+                }
+                
+                if (linesCleared > 0) {
+                    this.score += linesCleared * 100 * this.level;
+                    this.level = Math.floor(this.score / 1000) + 1;
+                    this.dropSpeed = Math.max(100, 1000 - (this.level - 1) * 100);
+                    this.updateScore();
+                }
+            }
+            
+            animateLineClear(lineY) {
+                const blocks = document.querySelectorAll('.sand-block');
+                blocks.forEach(block => {
+                    const blockY = Math.floor(parseInt(block.style.top) / this.blockSize);
+                    if (blockY === lineY) {
+                        block.classList.add('exploding');
+                    }
+                });
+            }
+            
+            hardDrop() {
+                if (!this.gameRunning) return;
+                
+                while (!this.isColliding({ ...this.currentPiece, y: this.currentPiece.y + 1 })) {
+                    this.currentPiece.y++;
+                }
+                this.lockPiece();
+                this.render();
+            }
+            
+            render() {
+                this.gameBoard.innerHTML = '';
+                
+                // Render locked pieces
+                for (let y = 0; y < this.boardHeight; y++) {
+                    for (let x = 0; x < this.boardWidth; x++) {
+                        if (this.board[y][x]) {
+                            this.createSandBlock(x, y, this.board[y][x]);
+                        }
+                    }
+                }
+                
+                // Render current piece
+                if (this.currentPiece) {
+                    for (let y = 0; y < this.currentPiece.shape.length; y++) {
+                        for (let x = 0; x < this.currentPiece.shape[y].length; x++) {
+                            if (this.currentPiece.shape[y][x]) {
+                                const boardX = this.currentPiece.x + x;
+                                const boardY = this.currentPiece.y + y;
+                                if (boardY >= 0) {
+                                    this.createSandBlock(boardX, boardY, this.currentPiece.color, true);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            createSandBlock(x, y, color, isFalling = false) {
+                const block = document.createElement('div');
+                block.className = 'sand-block' + (isFalling ? ' falling' : '');
+                block.style.left = x * this.blockSize + 'px';
+                block.style.top = y * this.blockSize + 'px';
+                block.style.background = `radial-gradient(circle at 30% 30%, ${color}, ${this.darkenColor(color)})`;
+                block.style.boxShadow = `0 4px 8px rgba(0,0,0,0.2), inset 0 2px 4px rgba(255,255,255,0.3)`;
+                this.gameBoard.appendChild(block);
+            }
+            
+            darkenColor(color) {
+                const hex = color.replace('#', '');
+                const r = Math.max(0, parseInt(hex.substr(0,2), 16) - 30);
+                const g = Math.max(0, parseInt(hex.substr(2,2), 16) - 30);
+                const b = Math.max(0, parseInt(hex.substr(4,2), 16) - 30);
+                return `rgb(${r}, ${g}, ${b})`;
+            }
+            
+            startGameLoop() {
+                setInterval(() => {
+                    if (this.gameRunning) {
+                        this.movePiece(0, 1);
+                    }
+                }, this.dropSpeed);
+                
+                this.render();
+            }
+            
+            updateScore() {
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('level').textContent = this.level;
+            }
+            
+            gameOver() {
+                this.gameRunning = false;
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('gameOver').style.display = 'block';
+            }
+            
+            restart() {
+                this.board = Array(this.boardHeight).fill().map(() => Array(this.boardWidth).fill(0));
+                this.score = 0;
+                this.level = 1;
+                this.dropSpeed = 1000;
+                this.updateScore();
+                document.getElementById('gameOver').style.display = 'none';
+                this.spawnNewPiece();
+                this.gameRunning = true;
+                this.render();
+            }
+        }
+        
+        // Oyunu başlat
+        const game = new SandCrushTetris();
+    </script>
+</body>
+</html>
